@@ -24,6 +24,16 @@ const kinds = {
     const context = typeof input.context === 'string' ? input.context.slice(0, 120) : '';
     return piece(prompts.pieceAbout(text(input.topic, 200, 'The topic'), context), { type: 'ai' });
   },
+  async chapter(input) {
+    const paras = (Array.isArray(input.paras) ? input.paras : []).filter((p) => typeof p === 'string').slice(0, 1500);
+    let room = 60000;
+    const kept = [];
+    for (const p of paras) { if (p.length > room) break; kept.push(p); room -= p.length; }
+    if (kept.join(' ').length < 300) throw new ApiError(400, 'too_short', 'That chapter is too short to cut into bites.');
+    const book = { title: text(input.title, 160, 'The title'), by: text(input.by, 120, 'The author'), chapter: text(input.chapter, 140, 'The chapter'), paras: kept };
+    const made = await chatJson({ ...prompts.chapter(book), name: 'chapter', schema: schemas.chapter, accept: accept.chapter(kept.length), maxTokens: 7000 });
+    return { piece: { ...made, source: { type: 'book' } } };
+  },
   async route(input) {
     const level = input.level === 'some' ? 'comfortable with the basics of nearby subjects' : 'a complete beginner';
     const made = await ask(prompts.route(text(input.topic, 120, 'The topic'), level), 'route', 4000);

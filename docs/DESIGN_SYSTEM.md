@@ -40,7 +40,7 @@ An 8 point grid: 8, 16, 24, 32, 40, 48, 64, 96. Half steps of 4 are allowed insi
 - **Isometric** for objects: books, route steps, the hero stack. All drawn by `iso.js` with one projection. Books are built from stacked slices, so a bite shows real page edges.
 - **Glass** only for things that float: navigation, the reader dock, the hero panels.
 - **Cards** in the feed are thrown, not scrolled. They tilt with your thumb and say More or Less before you let go. Buttons and arrow keys do the same job.
-- **Paper** for anything you read or answer. The reader is a stack of sheets, quizzes are ruled index cards.
+- **Paper** for anything you read or answer. In a whole book the page fills the screen and everything else steps back. Highlights are lamp yellow, like light on the line. A dark card in the text marks where today ends. The reader is a stack of sheets, quizzes are ruled index cards.
 - **Real-object cues** only where they explain a control: a ribbon you pull to pin, a mic button that presses in.
 - **Light** comes from the lamp. On a computer it follows the pointer in the hero.
 

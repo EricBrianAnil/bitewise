@@ -1,7 +1,7 @@
 import { SHELF, GO_FIRST, GO_ROUTE } from './shelf.js';
 
 const KEY = 'bitewise.v1';
-const fresh = () => ({ read: {}, log: [], ratings: {}, pins: [], made: [], routes: [], missed: [], crumbs: 0, flags: {}, lang: 'en-IN', langs: [], speaker: 'shubh', pace: 1, finds: null, topics: [], interests: {}, seen: {}, feeds: [], newsSources: ['world', 'space'], news: null, writes: null });
+const fresh = () => ({ read: {}, log: [], ratings: {}, pins: [], made: [], routes: [], missed: [], crumbs: 0, flags: {}, lang: 'en-IN', langs: [], speaker: 'shubh', pace: 1, finds: null, topics: [], interests: {}, seen: {}, feeds: [], newsSources: ['world', 'space'], news: null, writes: null, books: [], marks: [] });
 
 function load() {
   try { return { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return fresh(); }

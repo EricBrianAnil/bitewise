@@ -45,6 +45,12 @@ await check('Quiz', async () => {
   if (!piece) throw new Error('skipped, there were no bites to ask about');
   return `${(await ask('quiz', prompts.quiz(piece.bites.map((b) => ({ ...b, piece: piece.title }))), 4000)).length} questions`;
 });
+const { SHELF } = await import('../public/js/shelf.js');
+await check('Chapter', async () => {
+  const paras = SHELF[0].bites.flatMap((b) => [b.title, b.body, b.deeper]);
+  const c = await chatJson({ ...prompts.chapter({ title: SHELF[0].title, by: SHELF[0].by, chapter: 'Test chapter', paras }), name: 'chapter', schema: schemas.chapter, accept: accept.chapter(paras.length), maxTokens: 7000, onAttempt: (model, result) => console.log('       chapter via', model + ':', result) });
+  return `${c.bites.length} bites, linked to paragraphs ${c.bites.map((b) => b.from).join(', ')}, ${c.quiz.length} questions`;
+});
 const { news } = await import('../api/_lib/feeds.js');
 await check('News', async () => { const got = await news(['world', 'space'], []); if (!got.items.length) throw new Error('no stories came back'); return `${got.items.length} stories, ${got.items.filter((i) => i.ai).length} shortened by AI, failed: ${got.failed.join(', ') || 'none'}\n       sample: ${got.items[0].title}. ${got.items[0].body}\n      `; });
 console.log(failed ? `\n${failed} failed. Fix these before you deploy.` : '\nAll good.');

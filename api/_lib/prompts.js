@@ -9,6 +9,7 @@ export const schemas = {
     title: str, by: str, kind: { type: 'string', enum: ['book', 'text', 'research'] }, tags: list(str),
     bites: list(obj({ title: str, body: str, deeper: str })), quiz: list(question)
   }),
+  chapter: obj({ tags: list(str), bites: list(obj({ title: str, body: str, deeper: str, from: { type: 'integer' } })), quiz: list(question) }),
   route: obj({ title: str, summary: str, steps: list(obj({ title: str, why: str, concepts: list(str) })) }),
   quiz: obj({ quiz: list(question) }),
   grade: obj({ score: { type: 'integer' }, got: str, missed: str, nudge: str }),
@@ -34,6 +35,12 @@ ${source.title ? 'Page title: ' + source.title + '\n' : ''}<source>\n${source.te
     user: `Teach this in exactly 5 bites and 4 questions: ${JSON.stringify(topic)}.${context ? ` It is one step in a learning route called ${JSON.stringify(context)}; stay inside this step.` : ''}
 Start from what a beginner needs, then build. Each bite: a title of at most 7 words, a body of 55 to 85 words holding one idea, and "deeper", 35 to 60 words adding an example, a limit or a consequence. For programming topics, put a tiny code example inline in "deeper".
 "by" must be "Bitewise". "tags" are 3 to 5 lowercase topics.`
+  }),
+  chapter: (book) => ({
+    system: [voice, honest, data, 'Use only what the chapter says. Use your own words. For fiction, say what happens and why it matters, and do not hint at later chapters.', quizRules].join('\n'),
+    user: `Turn this chapter into 5 bites and 4 questions. Book: ${JSON.stringify(book.title)} by ${JSON.stringify(book.by)}. Chapter: ${JSON.stringify(book.chapter)}.
+Follow the order of the chapter and cover it from start to end. Each bite: a title of at most 7 words, a body of 55 to 85 words holding one idea, "deeper", 35 to 60 words adding detail from the same passage, and "from", the number in square brackets of the paragraph where that idea begins. "tags" are 3 to 5 lowercase topics.
+<source>\n${book.paras.map((p, i) => `[${i}] ${p}`).join('\n').replaceAll('</source>', '')}\n</source>`
   }),
   route: (topic, level) => ({
     system: [voice, honest].join('\n'),
@@ -91,6 +98,13 @@ export const accept = {
     const p = cleanPiece(raw);
     const real = p.bites.filter((b) => b.body.split(/\s+/).length >= 20);
     return p.title && real.length >= 3 && p.quiz.length >= 2 ? { ...p, bites: real } : null;
+  },
+  // Links to passages are kept only when the paragraph exists.
+  chapter: (count) => (raw) => {
+    const p = accept.piece({ ...raw, title: 'Chapter' });
+    if (!p) return null;
+    const from = new Map((raw.bites || []).map((b) => [clean(b.title, 90), b.from]));
+    return { ...p, bites: p.bites.map((b) => ({ ...b, from: Number.isInteger(from.get(b.title)) && from.get(b.title) >= 0 && from.get(b.title) < count ? from.get(b.title) : null })) };
   },
   route(raw) {
     const steps = (Array.isArray(raw?.steps) ? raw.steps : []).filter((s) => s?.title && s?.why).slice(0, 9)

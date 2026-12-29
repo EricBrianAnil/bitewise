@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+- Whole books from EPUB, PDF and text files, kept on your device.
+- Daily plan by minutes or finish date, with a marker where today ends.
+- Chapter navigation, highlights, notes, pinned quotes and listening.
+- Bites and a quiz for each chapter, linked to the passage. Recaps also use your highlights.
+
 ## 0.2.0
 
 ### Added

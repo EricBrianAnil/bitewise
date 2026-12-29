@@ -1,5 +1,6 @@
-import { state, save, reset, pieceById, onShelf, routes, eaten, finished, markRead, readSince, streak, week, togglePin, isPinned, addMissed, clearMissed, dueMissed, recommend, tasteForAi, stepDone, routeDone, badges } from './store.js';
+import { state, save, reset, pieceById, onShelf, routes, eaten, finished, markRead, readSince, streak, week, togglePin, isPinned, addMissed, clearMissed, dueMissed, dayKey, recommend, tasteForAi, stepDone, routeDone, badges } from './store.js';
 import { generate, transcribe, translate, speak, health, LANGUAGES } from './api.js';
+import { shelfOfBooks, addBook, bookPage, readPage, quoteCard, todaysBook, todayLine, useAdopt } from './books.js';
 import { mountFeed, topicChips, NEWS } from './feed.js';
 import { book, scene, slab, seal, esc } from './iso.js';
 
@@ -54,11 +55,11 @@ function navBar(active) {
 function render() {
   leave(); leave = () => {};
   if (sheet.open) sheet.close();
-  const [, name = '', id = '', extra = ''] = location.hash.split('/').map(decodeURIComponent);
-  document.body.classList.toggle('reading', name === 'read');
-  navBar(name === 'route' ? 'routes' : name);
+  const [, name = '', id = '', extra = '', more = ''] = location.hash.split('/').map(decodeURIComponent);
+  document.body.classList.toggle('reading', name === 'read' || name === 'page');
+  navBar(name === 'route' ? 'routes' : name === 'book' ? '' : name);
   scrollTo(0, 0);
-  ({ '': home, feed: feedPage, read: () => reader(id, extra), routes: routesPage, route: () => routePage(id), quiz: () => quizPage(id), pins: pinsPage, you: youPage }[name] || home)();
+  ({ '': home, feed: feedPage, book: () => { leave = bookPage(main, id, { toast, confirmSheet }) || leave; }, page: () => { leave = readPage(main, id, extra, more, { icon, toast, sheet }) || leave; }, read: () => reader(id, extra), routes: routesPage, route: () => routePage(id), quiz: () => quizPage(id), pins: pinsPage, you: youPage }[name] || home)();
 }
 addEventListener('hashchange', () => { transition(render); main.focus({ preventScroll: true }); });
 
@@ -71,16 +72,17 @@ function current() {
   return last || recommend(1)[0]?.piece || onShelf().find((p) => !eaten(p.id)) || onShelf()[0];
 }
 function home() {
-  const now = current(), next = now.bites.findIndex((_, i) => !(state.read[now.id] || []).includes(i)), today = readSince(1).length, due = dueMissed().length;
+  const mine = todaysBook(), now = current(), next = now.bites.findIndex((_, i) => !(state.read[now.id] || []).includes(i)), today = readSince(1).length, due = dueMissed().length;
   main.innerHTML = `<section class="hero">
       ${scene({ title: now.title, motif: now.motif || 'wave', cover: now.cover })}
       <div class="words"><h1>Feed your scroll something good</h1>
         <p class="lede">Books, texts and research, cut into one-minute bites. Read them, hear them in 11 languages, then prove you remember.</p>
         <div class="row"><button class="btn go" data-act="open" data-id="${esc(now.id)}">${eaten(now.id) ? 'Keep reading' : state.log.length ? 'Start the next one' : 'Take the first bite'}</button><a class="btn quiet" href="#/feed">Open my feed</a></div></div>
       <div class="layers"><a class="layer back glass" href="#/quiz" style="text-decoration:none">${due ? `${plural(due, 'missed question')} due today` : today ? `${plural(today, 'bite')} today, ready to quiz` : 'Your daily quiz starts after one bite'}</a>
-        <button class="layer front glass" data-act="open" data-id="${esc(now.id)}"><span class="muted">${esc(now.title)}, ${esc(now.by)}</span><h2>${esc(now.bites[Math.max(0, next)].title)}</h2><span class="muted">${esc(now.bites[Math.max(0, next)].body.split('. ')[0])}.</span>${meter(eaten(now.id), now.bites.length)}</button></div>
+        ${mine ? `<a class="layer front glass" href="#/book/${encodeURIComponent(mine.id)}" style="text-decoration:none"><span class="muted">Today in your book</span><h2>${esc(mine.title)}</h2><span class="muted">${todayLine(mine)}</span></a>` : `<button class="layer front glass" data-act="open" data-id="${esc(now.id)}"><span class="muted">${esc(now.title)}, ${esc(now.by)}</span><h2>${esc(now.bites[Math.max(0, next)].title)}</h2><span class="muted">${esc(now.bites[Math.max(0, next)].body.split('. ')[0])}.</span>${meter(eaten(now.id), now.bites.length)}</button>`}</div>
     </section>
-    <section class="section" id="shelf"><header><div><h2>On the shelf</h2><p class="muted">Every bite you read takes one out of the book.</p></div>
+    <section class="section" id="books">${shelfOfBooks()}</section>
+    <section class="section" id="shelf" style="padding-top:0"><header><div><h2>On the shelf</h2><p class="muted">Every bite you read takes one out of the book.</p></div>
       <div class="tabs" role="group" aria-label="Filter the shelf">${[['all', 'All'], ['book', 'Books'], ['text', 'Texts'], ['research', 'Research']].map(([k, l]) => `<button data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join('')}</div></header>
       <div class="shelf">${shelfItems()}</div></section>
     <section class="section paper make" id="make">${makeForm()}</section>
@@ -113,7 +115,7 @@ function adopt(made, more = {}) {
   const covers = ['clay', 'pine', 'plum', 'ochre', 'cobalt', 'moss', 'oxblood'], motifs = ['wave', 'sun', 'peaks', 'links', 'leaf', 'curve'];
   const n = state.made.length;
   const piece = { ...made, id: 'm' + Date.now().toString(36) + serial++, cover: covers[n % covers.length], motif: motifs[n % motifs.length], ...more };
-  state.made.unshift(piece); state.made = state.made.slice(0, 80); save();
+  state.made.unshift(piece); state.made = state.made.slice(0, 200); save();
   return piece;
 }
 async function make(input, button, noteEl, more) {
@@ -134,11 +136,11 @@ function reader(id, extra) {
   sharedId = id;
   const route = piece.route && routes().find((r) => r.id === piece.route);
   const source = piece.source || {};
-  const from = source.url && /^https:\/\//.test(source.url) ? `<a href="${esc(source.url)}" target="_blank" rel="noopener">${esc(source.label || new URL(source.url).hostname)}</a>` : source.type === 'ai' ? 'Written by AI with no source. Check before you rely on it.' : 'From text you pasted';
-  main.innerHTML = `<div class="reader"><div class="bar"><a class="btn" href="${route ? '#/route/' + encodeURIComponent(route.id) : '#/'}" aria-label="Back">${icon('back')}</a><div class="mini" data-book></div></div><div class="side" data-book></div>
+  const from = source.url && /^https:\/\//.test(source.url) ? `<a href="${esc(source.url)}" target="_blank" rel="noopener">${esc(source.label || new URL(source.url).hostname)}</a>` : piece.book ? 'Made from this chapter' : source.type === 'ai' ? 'Written by AI with no source. Check before you rely on it.' : 'From text you pasted';
+  main.innerHTML = `<div class="reader"><div class="bar"><a class="btn" href="${piece.book ? '#/book/' + encodeURIComponent(piece.book) : route ? '#/route/' + encodeURIComponent(route.id) : '#/'}" aria-label="Back">${icon('back')}</a><div class="mini" data-book></div></div><div class="side" data-book></div>
     <div class="feed" tabindex="0" aria-label="${esc(piece.title)}">
       <section class="stop cover"><div>${book(piece, eaten(id))}<h1>${esc(piece.title)}</h1><p class="muted" style="margin-top:8px">${esc(piece.by)}</p><p class="small muted" style="margin-top:8px">${source.url ? 'Source: ' : ''}${from}</p><div class="row"><button class="btn go" data-act="begin">${eaten(id) && !finished(piece) ? 'Continue' : 'Start reading'}</button></div></div></section>
-      ${piece.bites.map((b, i) => `<section class="stop" data-bite="${i}"><div class="sheetwrap paper" style="background:none"><button class="ribbon" data-act="pin" data-i="${i}" aria-pressed="${isPinned(id, i)}" aria-label="Pin this bite"><span></span></button><article class="leaf ${(state.read[id] || []).includes(i) ? 'eaten' : ''}"><h2>${esc(b.title)}</h2><p class="body">${esc(b.body)}</p><div class="slot"></div><div class="foot">${b.deeper ? `<button class="more" data-act="deeper" data-i="${i}" aria-expanded="false">Go deeper</button>` : '<span></span>'}<span class="small muted">${i + 1} of ${piece.bites.length}</span></div></article></div></section>`).join('')}
+      ${piece.bites.map((b, i) => `<section class="stop" data-bite="${i}"><div class="sheetwrap paper" style="background:none"><button class="ribbon" data-act="pin" data-i="${i}" aria-pressed="${isPinned(id, i)}" aria-label="Pin this bite"><span></span></button><article class="leaf ${(state.read[id] || []).includes(i) ? 'eaten' : ''}"><h2>${esc(b.title)}</h2><p class="body">${esc(b.body)}</p><div class="slot"></div><div class="foot">${b.deeper ? `<button class="more" data-act="deeper" data-i="${i}" aria-expanded="false">Go deeper</button>` : '<span></span>'}${piece.book && Number.isInteger(b.from) ? `<a class="more" href="#/page/${encodeURIComponent(piece.book)}/${piece.chapter}/${b.from}">Read the passage</a>` : ''}<span class="small muted">${i + 1} of ${piece.bites.length}</span></div></article></div></section>`).join('')}
       <section class="stop" data-end><div class="done"></div></section>
     </div>
     <div class="dock glass"><button class="btn go" data-act="listen">${icon('play')}Listen</button><select aria-label="Language">${LANGUAGES.map(([c, n]) => `<option value="${c}" ${state.lang === c ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn" data-act="sayit">${icon('mic')}Say it back</button></div></div>`;
@@ -182,7 +184,7 @@ function reader(id, extra) {
   }
   function drawEnd() {
     const r = state.ratings[id], left = piece.bites.length - eaten(id), next = route && route.steps.findIndex((_, i) => !stepDone(route, i));
-    $('.done').innerHTML = left ? `${book(piece, eaten(id))}<h2>${plural(left, 'bite')} left on the plate</h2><button class="btn go" data-act="begin">Go back to it</button>` : `${book(piece, eaten(id))}<h2>All eaten. Was it any good?</h2><div class="rate" role="group" aria-label="Rate this">${[['love', 'Loved it'], ['good', 'It was fine'], ['no', 'Not for me']].map(([k, l]) => `<button data-act="rate" data-k="${k}" aria-pressed="${r === k}">${l}</button>`).join('')}</div>${piece.quiz.length ? `<a class="btn go" href="#/quiz/${encodeURIComponent(id)}">Quiz me on this</a>` : ''}${route ? `<a class="btn quiet" href="#/route/${encodeURIComponent(route.id)}">${next >= 0 ? 'Next: ' + esc(route.steps[next].title) : 'See the finished route'}</a>` : '<a class="btn quiet" href="#/">Back to the shelf</a>'}`;
+    $('.done').innerHTML = left ? `${book(piece, eaten(id))}<h2>${plural(left, 'bite')} left on the plate</h2><button class="btn go" data-act="begin">Go back to it</button>` : `${book(piece, eaten(id))}<h2>All eaten. Was it any good?</h2><div class="rate" role="group" aria-label="Rate this">${[['love', 'Loved it'], ['good', 'It was fine'], ['no', 'Not for me']].map(([k, l]) => `<button data-act="rate" data-k="${k}" aria-pressed="${r === k}">${l}</button>`).join('')}</div>${piece.quiz.length ? `<a class="btn go" href="#/quiz/${encodeURIComponent(id)}">Quiz me on this</a>` : ''}${route ? `<a class="btn quiet" href="#/route/${encodeURIComponent(route.id)}">${next >= 0 ? 'Next: ' + esc(route.steps[next].title) : 'See the finished route'}</a>` : piece.book ? `<a class="btn quiet" href="#/book/${encodeURIComponent(piece.book)}">Back to the book</a>` : '<a class="btn quiet" href="#/">Back to the shelf</a>'}`;
   }
   function stopAudio() { run++; player.pause(); player.onended = null; if (window.speechSynthesis) speechSynthesis.cancel(); setPlaying(false); }
 
@@ -314,20 +316,29 @@ function sayItBack(piece, i) {
   sheet.showModal();
 }
 
+function confirmSheet(title, text, label, run) {
+  sheet.onclose = null;
+  sheet.innerHTML = `<div class="stack"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="row"><button class="btn quiet" data-act="closesheet">Keep it</button><button class="btn go" data-yes>${esc(label)}</button></div></div>`;
+  $('[data-yes]', sheet).onclick = () => { sheet.close(); run(); };
+  sheet.showModal();
+}
+
 /* Quiz */
 const shuffled = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const mix = (q) => { const order = shuffled([0, 1, 2, 3]); return { ...q, options: order.map((o) => q.options[o]), answer: order.indexOf(q.answer), from: q }; };
 function quizPage(id) {
   const piece = id && pieceById(id);
   if (piece) { runQuiz(piece.quiz, piece.title, piece); return; }
-  const today = readSince(1), week_ = readSince(7), due = dueMissed();
+  const today = [...readSince(1), ...markedSince(1)], week_ = [...readSince(7), ...markedSince(7)], due = dueMissed();
   main.innerHTML = `<div class="page"><h1>Prove you remember</h1><p class="intro">Questions come from what you read. Anything you miss comes back the next day.</p><div class="choices">
     <button class="choice glass" data-act="recap" data-days="1" ${today.length || due.length ? '' : 'disabled'}><h2>Today</h2><span class="muted">${today.length ? `${plural(today.length, 'bite')} read${due.length ? `, plus ${plural(due.length, 'missed question')}` : ''}` : due.length ? plural(due.length, 'missed question') : 'Nothing read yet'}</span></button>
     <button class="choice glass" data-act="recap" data-days="7" ${week_.length ? '' : 'disabled'}><h2>This week</h2><span class="muted">${week_.length ? `${plural(week_.length, 'bite')} from ${plural(new Set(week_.map((r) => r.piece.id)).size, 'piece')}` : 'Nothing read yet'}</span></button></div>
     ${today.length || week_.length || due.length ? '' : '<p style="margin-top:32px"><a class="btn go" href="#/">Take a first bite</a></p>'}</div>`;
 }
+// Highlights are worth remembering too, so recaps draw on them.
+const markedSince = (days) => { const from = new Date(); from.setDate(from.getDate() - days + 1); return state.marks.filter((m) => m.day >= dayKey(from)).map((m) => ({ piece: { title: state.books.find((b) => b.id === m.book)?.title || 'A book', quiz: [], id: m.book }, bite: { title: 'A highlighted passage', body: m.text + (m.note ? ' Reader note: ' + m.note : '') } })); };
 async function recap(days, button) {
-  const seen = readSince(days), due = days === 1 ? dueMissed() : [];
+  const seen = [...readSince(days), ...markedSince(days)], due = days === 1 ? dueMissed() : [];
   const here = location.hash, free = busy(button, 'Writing your questions');
   let fresh = [], note = '';
   if (seen.length) {
@@ -392,9 +403,15 @@ function feedPage() {
 }
 
 /* Pins and profile */
+const pinCard = (p) => `<article class="pin paper"><button class="ribbon" data-act="unpin" data-id="${esc(p.piece)}" data-i="${p.bite}" aria-pressed="true" aria-label="Unpin"><span></span></button><h3>${esc(p.on.bites[p.bite].title)}</h3><p>${esc(p.on.bites[p.bite].body)}</p><a class="small" href="#/read/${encodeURIComponent(p.piece)}/${p.bite}">${esc(p.on.title)}</a></article>`;
 function pinsPage() {
   const list = state.pins.map((p) => ({ ...p, on: pieceById(p.piece) })).filter((p) => p.on?.bites[p.bite]);
-  main.innerHTML = `<div class="page"><h1>Pinned</h1>${list.length ? `<p class="intro">${plural(list.length, 'bite')} you wanted to keep.</p><div class="pins">${list.map((p) => `<article class="pin paper"><button class="ribbon" data-act="unpin" data-id="${esc(p.piece)}" data-i="${p.bite}" aria-pressed="true" aria-label="Unpin"><span></span></button><h3>${esc(p.on.bites[p.bite].title)}</h3><p>${esc(p.on.bites[p.bite].body)}</p><a class="small" href="#/read/${encodeURIComponent(p.piece)}/${p.bite}">${esc(p.on.title)}</a></article>`).join('')}</div>` : '<div class="empty"><p class="intro" style="margin-bottom:0">Pull the ribbon at the top of any bite and it lands here.</p><a class="btn go" href="#/">Find something to pin</a></div>'}</div>`;
+  const quotes = state.marks.filter((m) => m.pinned);
+  if (quotes.length) {
+    main.innerHTML = `<div class="page"><h1>Pinned</h1><h2 style="font:var(--t-h3);margin:32px 0 24px">Quotes</h2><div class="pins">${quotes.map(quoteCard).join('')}</div>${list.length ? `<h2 style="font:var(--t-h3);margin:40px 0 24px">Bites</h2><div class="pins">${list.map(pinCard).join('')}</div>` : ''}</div>`;
+    return;
+  }
+  main.innerHTML = `<div class="page"><h1>Pinned</h1>${list.length ? `<p class="intro">${plural(list.length, 'bite')} you wanted to keep.</p><div class="pins">${list.map(pinCard).join('')}</div>` : '<div class="empty"><p class="intro" style="margin-bottom:0">Pull the ribbon at the top of any bite and it lands here.</p><a class="btn go" href="#/">Find something to pin</a></div>'}</div>`;
 }
 function youPage() {
   const days = week(), most = Math.max(1, ...days.map((d) => d.count)), list = badges();
@@ -439,7 +456,7 @@ const acts = {
   dropfeed: (b) => { state.feeds.splice(+b.dataset.i, 1); save(); youPage(); toast('Removed'); },
   closesheet: () => sheet.close(),
   reset: () => { sheet.onclose = null; sheet.innerHTML = '<div class="stack"><h2>Erase everything?</h2><p>Your progress, pins, badges and the pieces you made will be gone from this browser. This cannot be undone.</p><div class="row"><button class="btn quiet" data-act="closesheet">Keep it</button><button class="btn go" data-act="erase">Erase my progress</button></div></div>'; sheet.showModal(); },
-  erase: () => { reset(); sheet.close(); youPage(); toast('Erased'); }
+  erase: () => { reset(); indexedDB.deleteDatabase?.('bitewise'); sheet.close(); youPage(); toast('Erased'); }
 };
 const land = (piece, here) => { if (location.hash === here) go('#/read/' + encodeURIComponent(piece.id)); else toast(`"${piece.title}" is ready on your shelf.`); };
 document.addEventListener('click', (e) => {
@@ -448,6 +465,13 @@ document.addEventListener('click', (e) => {
   (readerActs[b.dataset.act] || acts[b.dataset.act])?.(b);
 });
 sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+useAdopt(adopt);
+document.addEventListener('change', async (e) => {
+  if (e.target.id !== 'bookfile' || !e.target.files[0]) return;
+  const file = e.target.files[0], input = e.target, note = (t) => { const el = $('#booknote'); if (el) { el.className = 'muted'; el.innerHTML = `${esc(t)} ${dots}`; } };
+  input.disabled = true;
+  try { const id = await addBook(file, note); if ($('#booknote')) go('#/book/' + id); else toast('Your book is on the shelf.'); } catch (err) { const el = $('#booknote'); if (el) { el.className = 'note bad'; el.textContent = err.message; } else toast(err.message); } finally { input.disabled = false; input.value = ''; }
+});
 document.addEventListener('submit', async (e) => {
   const form = e.target.dataset.form;
   if (!form) return;

@@ -7,6 +7,9 @@ flowchart LR
   subgraph Browser
     UI[app.js: screens and reader]
     Feed[feed.js: swipe feed]
+    Books[books.js: book and reading pages]
+    Import[import.js: EPUB, PDF, text]
+    DB[(IndexedDB: book text)]
     Store[store.js: progress, pins, taste]
     Iso[iso.js: books and scene]
     Client[api.js: calls and caching]
@@ -22,6 +25,10 @@ flowchart LR
   UI --> Iso
   UI --> Client
   Feed --> Store
+  Books --> Import
+  Books --> DB
+  Books --> Store
+  Books --> Client
   Feed --> Client
   Client --> Gen & Speak & Tr & Stt & News
   News --> LLM
@@ -38,7 +45,8 @@ flowchart LR
 
 | Decision | Why | What it costs |
 | --- | --- | --- |
-| No framework, no build step, no dependencies | Fewer things can fail on deadline day, and anyone can read the code | `app.js` is long. Split it by screen before adding many more |
+| Books are opened in the browser, not on the server | Private files stay private, and there is no upload to wait for | Very large files depend on the device |
+| No framework, no build step, one bundled library | Fewer things can fail on deadline day, and anyone can read the code | `app.js` is long. Split it by screen before adding many more |
 | One module talks to Sarvam | Models, timeouts, retries and error wording change in one place | None worth noting |
 | Progress in browser storage | No sign-up between a visitor and the first bite | Does not sync, and clearing the browser erases it |
 | Audio one bite at a time, next one fetched early | Playback starts sooner and only what is heard gets paid for | A short gap if the network is slow |
@@ -53,6 +61,12 @@ flowchart LR
 **Bring your own link.** The server checks the address, downloads up to 3 MB, strips menus and scripts, and sends up to 14,000 characters to the model with an outline of the JSON it should return. The reply is checked and trimmed before the browser sees it. Fewer than three real bites counts as a failure, however valid the JSON is. Longer articles are cut at the limit.
 
 **Listen.** Translate the bite if needed, request speech, play it, mark the bite as read when it ends, turn the page. The next bite is fetched while the current one plays.
+
+**Whole books.** `import.js` turns a file into chapters of paragraphs. Very long chapters are split into parts. Contents, copyright and licence pages can be read but do not count towards the plan. The text goes into IndexedDB; progress and highlights go into browser storage.
+
+The plan works in words, at 220 a minute. Each day it finds the first unread paragraph and counts forward to today's goal. With a finish date, the goal is what is left divided by the days left, so a missed day is shared out. A paragraph counts as read when it has been on screen for a moment and scrolled past, so a fast flick does not count.
+
+A highlight stores its chapter, paragraph and character range. Chapter bites send numbered paragraphs to the model, which says where each idea begins. Links to paragraphs that do not exist are dropped.
 
 **Feed.** Each swipe moves the scores of that card's topics by half a point, up or down, within limits. A right swipe also counts the bite as read. When two or fewer cards are left, a new piece is written on a topic you like, up to five a day.
 
@@ -83,4 +97,4 @@ flowchart LR
 
 ## Tests
 
-`npm test` runs the real server against a stand-in for Sarvam that follows its documented request and response shapes. It covers the request fields, rejected placeholder answers, the backup model, bad input, blocked addresses, a missing key, feed reading, news briefs and the shelf content. The stand-in cannot prove the real service behaves the same way, which is why `npm run check` exists.
+`npm test` runs the real server against a stand-in for Sarvam that follows its documented request and response shapes. It covers the request fields, rejected placeholder answers, the backup model, bad input, blocked addresses, a missing key, feed reading, news briefs, the daily plan, highlights and the shelf content. The stand-in cannot prove the real service behaves the same way, which is why `npm run check` exists.

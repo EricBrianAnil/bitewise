@@ -12,6 +12,8 @@ Most of us scroll for an hour a day and keep nothing from it. The articles we sa
 
 ## What you can do
 
+- **Read a whole book, a little each day.** Add an EPUB, PDF or text file. Pick minutes a day or a finish date, and a marker in the text shows where today ends. Jump between chapters, highlight lines, add notes, pin quotes, and listen.
+- **Check each chapter.** Get bites and a quiz for any chapter. Each bite links to the passage it came from.
 - **Swipe a feed.** One idea at a time. Right for more like this, left for less. It learns from your swipes and the topics you pick, and writes new bites when it runs low.
 - **Morning stories.** Short briefs from Global Voices and NASA, plus up to three Substacks or RSS feeds you add. Each links to the original.
 - **Read in bites.** Full-screen pages you swipe through. Each page you finish takes a bite out of the book on your shelf.
@@ -36,7 +38,7 @@ All calls go through `api/_lib/sarvam.js`. The key never reaches the browser.
 
 ## Run it
 
-You need Node 20.12 or newer. There is nothing to install and no build step.
+You need Node 20.12 or newer. There is nothing to install and no build step. The one library, PDF.js, is included and loads only when you open a PDF.
 
 ```bash
 cp .env.example .env.local     # then add your SARVAM_API_KEY
@@ -63,9 +65,12 @@ Without a key the built-in shelf, saved quizzes, pins and progress still work, a
 
 - Progress lives in your browser. There are no accounts yet, so it does not follow you to another device.
 - AI writing can be wrong. Pieces made from a link or pasted text are told to use only that source. Pieces made from a topic have no source and say so.
+- Books stay in the browser where you added them. Copy-protected books and scanned PDFs cannot be opened.
+- PDFs do not store paragraphs or chapters reliably, so Bitewise rebuilds them. Expect some mistakes. EPUB is better when you have the choice.
+- When you ask for chapter bites or press Listen, that text is sent to Sarvam. Nothing else from the book leaves your device.
 - Morning stories load when you open the feed. Nothing is sent to you. The two built-in sources are not a full news service.
 - The feed writes at most five new pieces a day per browser, to protect credits.
-- Article links work for public web pages. Paywalled pages and PDFs do not.
+- Article links work for public web pages. Paywalled pages and links to PDFs do not. Add a PDF as a book instead.
 - The rate limit is per server instance. It slows abuse but is not a spending cap.
 
 ## Docs
@@ -77,4 +82,4 @@ Without a key the built-in shelf, saved quizzes, pins and progress still work, a
 
 ## Content and licences
 
-Code is MIT. The shelf holds original summaries, each linked to its source. Bricolage Grotesque and Anek are used under the SIL Open Font License.
+Code is MIT. PDF.js is by Mozilla, under the Apache 2.0 licence in `public/vendor`. The shelf holds original summaries, each linked to its source. Bricolage Grotesque and Anek are used under the SIL Open Font License.

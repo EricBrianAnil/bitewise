@@ -15,11 +15,12 @@ export function startMock({ port = 0, refuseSchema = false, stubs = 0 } = {}) {
     const chunks = []; for await (const c of req) chunks.push(c);
     const raw = Buffer.concat(chunks), isJson = (req.headers['content-type'] || '').includes('json'), body = isJson ? JSON.parse(raw) : raw;
     seen.push({ path: req.url, body, key: req.headers['api-subscription-key'] });
+    replies.chapter ||= { ...replies.piece, bites: replies.piece.bites.map((b, i) => ({ ...b, from: i === 4 ? 9999 : i * 2 })) };
     const send = (code, data) => res.writeHead(code, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
     if (req.url === '/v2/chat/completions') {
       if (refuseSchema && body.response_format) return send(400, { error: { code: 'invalid_request_error', message: 'response_format' } });
       const text = body.messages.map((m) => m.content).join(' ');
-      const name = ['learning route for', 'fresh questions', 'Score 0', 'A reader liked', 'Write one brief'].reduce((n, t, i) => (text.includes(t) ? ['route', 'quiz', 'grade', 'finds', 'news'][i] : n), 'piece');
+      const name = ['learning route for', 'fresh questions', 'Score 0', 'A reader liked', 'Write one brief', 'Turn this chapter'].reduce((n, t, i) => (text.includes(t) ? ['route', 'quiz', 'grade', 'finds', 'news', 'chapter'][i] : n), 'piece');
       if (stubs-- > 0) return send(200, { choices: [{ finish_reason: 'stop', message: { content: '{"title":"Bite 1","by":"Bitewise","kind":"text","tags":[],"bites":[{"title":"Bite 1","body":"text","deeper":"text"}],"quiz":[]}' } }] });
       return send(200, { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: '```json\n' + JSON.stringify(replies[name]) + '\n```' } }] });
     }
