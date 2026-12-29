@@ -68,7 +68,7 @@ export function bookShape({ w = 122, d = 88, h = 22, cover = 'pine', title = '',
   let face = motif && MOTIFS[motif] ? MOTIFS[motif](width, mark) : '';
   if (title) {
     const size = title.length > 22 ? 8.6 : 10.5;
-    face += wrap(title, Math.floor(width / (size * 0.6))).map((l, i) => `<text x="${width / 2}" y="${70 + i * size * 1.12}" text-anchor="middle" font-size="${size}" font-weight="600" fill="${mark}">${esc(l)}</text>`).join('');
+    face += wrap(title, Math.floor(width / (size * 0.6))).map((l, i) => `<text x="${width / 2}" y="${70 + i * size * 1.12}" text-anchor="middle" font-size="${size}" font-weight="800" fill="${mark}">${esc(l)}</text>`).join('');
   }
   out.push(`<g transform="matrix(${COS.toFixed(3)} -.5 ${COS.toFixed(3)} .5 ${fix(ox)} ${fix(oy)})" class="face">${face}</g>`);
   const [px, py] = at(x, y, z);
@@ -88,7 +88,7 @@ export function slab(state, number) {
   return `<svg class="slab" viewBox="-58 -22 116 94" aria-hidden="true">
     ${poly([at(0, d, 0), at(w, d, 0), at(w, d, h), at(0, d, h)], colors[1])}${poly([at(w, 0, 0), at(w, d, 0), at(w, d, h), at(w, 0, h)], colors[1], 'opacity=".78"')}
     ${poly([at(0, 0, h), at(w, 0, h), at(w, d, h), at(0, d, h)], colors[0])}
-    <g transform="matrix(${COS.toFixed(3)} -.5 ${COS.toFixed(3)} .5 ${fix(cx)} ${fix(cy)})" fill="${colors[2]}">${state === 'done' ? `<path d="M-13 0l9 9 17-19" fill="none" stroke="${colors[2]}" stroke-width="5"/>` : `<text text-anchor="middle" y="10" font-size="28" font-weight="600">${number}</text>`}</g></svg>`;
+    <g transform="matrix(${COS.toFixed(3)} -.5 ${COS.toFixed(3)} .5 ${fix(cx)} ${fix(cy)})" fill="${colors[2]}">${state === 'done' ? `<path d="M-13 0l9 9 17-19" fill="none" stroke="${colors[2]}" stroke-width="5"/>` : `<text text-anchor="middle" y="10" font-size="28" font-weight="800">${number}</text>`}</g></svg>`;
 }
 
 function crumb(x, y, s, z = 0) {
@@ -123,5 +123,5 @@ export function scene(top) {
 // Badges reuse the bite: a seal whose edge is a ring of scallops.
 export function seal(label, earned) {
   const points = Array.from({ length: 96 }, (_, i) => { const a = (i / 96) * Math.PI * 2; const r = 40 - Math.abs(Math.sin(a * 6)) * 5; return [50 + Math.cos(a) * r, 50 + Math.sin(a) * r]; });
-  return `<svg class="seal" viewBox="0 0 100 100" aria-hidden="true">${poly(points, earned ? '#e3f06a' : 'none', earned ? '' : 'stroke="#6f897c" stroke-width="1.5" stroke-dasharray="4 4"')}<circle cx="50" cy="50" r="28" fill="none" stroke="${earned ? '#18261f' : '#6f897c'}" stroke-width="1.5"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="600" fill="${earned ? '#18261f' : '#8ea699'}">${esc(label)}</text></svg>`;
+  return `<svg class="seal" viewBox="0 0 100 100" aria-hidden="true">${poly(points, earned ? '#e3f06a' : 'none', earned ? '' : 'stroke="#6f897c" stroke-width="1.5" stroke-dasharray="4 4"')}<circle cx="50" cy="50" r="28" fill="none" stroke="${earned ? '#18261f' : '#6f897c'}" stroke-width="1.5"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="800" fill="${earned ? '#18261f' : '#8ea699'}">${esc(label)}</text></svg>`;
 }

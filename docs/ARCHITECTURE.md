@@ -6,6 +6,7 @@ Think of a restaurant. The browser is the dining room: it shows the menu and rem
 flowchart LR
   subgraph Browser
     UI[app.js: screens and reader]
+    Feed[feed.js: swipe feed]
     Store[store.js: progress, pins, taste]
     Iso[iso.js: books and scene]
     Client[api.js: calls and caching]
@@ -15,11 +16,16 @@ flowchart LR
     Speak[/api/speak/]
     Tr[/api/translate/]
     Stt[/api/transcribe/]
+    News[/api/news/]
   end
   UI --> Store
   UI --> Iso
   UI --> Client
-  Client --> Gen & Speak & Tr & Stt
+  Feed --> Store
+  Feed --> Client
+  Client --> Gen & Speak & Tr & Stt & News
+  News --> LLM
+  News --> RSS[Public RSS feeds]
   Gen --> LLM[Sarvam chat]
   Speak --> TTS[Bulbul]
   Tr --> MT[Mayura or Sarvam Translate]
@@ -38,6 +44,8 @@ flowchart LR
 | Audio one bite at a time, next one fetched early | Playback starts sooner and only what is heard gets paid for | A short gap if the network is slow |
 | Suggestions from the shelf use tags and ratings, not AI | Instant, free, and it can say exactly why | Only as good as the tags |
 | New works are looked up on Open Library | A model can invent a book. The reader sees whether a match was found | Poems and papers are often missing from the catalogue |
+| The feed ranks cards in the browser from topics, swipes and ratings | Instant, free, private, and easy to explain | It cannot learn from other readers |
+| News comes only from sources that allow reuse, or feeds the reader adds | Several large publishers block AI tools, so their stories are not used | Coverage is narrower than a news app |
 | Quizzes for the day are written fresh, with saved questions as backup | A new question tests understanding better than a repeated one, and the quiz still opens if the model fails | One extra model call |
 
 ## What happens in the main flows
@@ -45,6 +53,10 @@ flowchart LR
 **Bring your own link.** The server checks the address, downloads up to 3 MB, strips menus and scripts, and sends up to 14,000 characters to the model with an outline of the JSON it should return. The reply is checked and trimmed before the browser sees it. Fewer than three real bites counts as a failure, however valid the JSON is. Longer articles are cut at the limit.
 
 **Listen.** Translate the bite if needed, request speech, play it, mark the bite as read when it ends, turn the page. The next bite is fetched while the current one plays.
+
+**Feed.** Each swipe moves the scores of that card's topics by half a point, up or down, within limits. A right swipe also counts the bite as read. When two or fewer cards are left, a new piece is written on a topic you like, up to five a day.
+
+**Morning stories.** The first visit each day asks for the four newest stories per source. They are shortened in one model call per source and kept for 30 minutes on the server and for the day in the browser. If shortening fails, the publisher's own summary is shown.
 
 **Say it back.** The browser records up to 28 seconds, because Sarvam's direct endpoint accepts at most 30. The transcript and the original bite go to the model, which returns a score from 0 to 3, what was right, what was missing and one question.
 
@@ -66,8 +78,9 @@ flowchart LR
 | Too many requests | One retry for voice, translation and speech, then a message to wait |
 | Voice unavailable in English | The device voice, with a note saying so |
 | Voice or translation unavailable in another language | A message. The page returns to English |
+| A news source fails | The others still show, and the feed names the one that did not load |
 | Quiz writing fails | The saved questions for those pieces |
 
 ## Tests
 
-`npm test` runs the real server against a stand-in for Sarvam that follows its documented request and response shapes. It covers the request fields, rejected placeholder answers, the backup model, bad input, blocked addresses, a missing key and the shelf content. The stand-in cannot prove the real service behaves the same way, which is why `npm run check` exists.
+`npm test` runs the real server against a stand-in for Sarvam that follows its documented request and response shapes. It covers the request fields, rejected placeholder answers, the backup model, bad input, blocked addresses, a missing key, feed reading, news briefs and the shelf content. The stand-in cannot prove the real service behaves the same way, which is why `npm run check` exists.

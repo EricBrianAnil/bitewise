@@ -1,7 +1,7 @@
 import { SHELF, GO_FIRST, GO_ROUTE } from './shelf.js';
 
 const KEY = 'bitewise.v1';
-const fresh = () => ({ read: {}, log: [], ratings: {}, pins: [], made: [], routes: [], missed: [], crumbs: 0, flags: {}, lang: 'en-IN', langs: [], speaker: 'shubh', pace: 1, finds: null });
+const fresh = () => ({ read: {}, log: [], ratings: {}, pins: [], made: [], routes: [], missed: [], crumbs: 0, flags: {}, lang: 'en-IN', langs: [], speaker: 'shubh', pace: 1, finds: null, topics: [], interests: {}, seen: {}, feeds: [], newsSources: ['world', 'space'], news: null, writes: null });
 
 function load() {
   try { return { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return fresh(); }
@@ -71,7 +71,8 @@ export const dueMissed = () => state.missed.filter((m) => m.due <= dayKey());
 
 // Taste: ratings weigh most, finishing something counts a little.
 export function taste() {
-  const score = {};
+  const score = { ...state.interests };
+  for (const t of state.topics) score[t] = (score[t] || 0) + 1;
   for (const p of pieces()) {
     const weight = ({ love: 3, good: 1, no: -3 }[state.ratings[p.id]] || 0) + (eaten(p.id) && finished(p) ? 1 : 0);
     if (weight) for (const t of p.tags) score[t] = (score[t] || 0) + weight;

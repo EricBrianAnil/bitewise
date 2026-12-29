@@ -52,14 +52,17 @@ async function readCapped(res, cap) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-export async function fetchArticle(link) {
+export const plain = (html) => decode(decode(String(html)).replace(/<(script|style|figure|iframe)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+
+// Downloads a public page. Every redirect is checked again before it is followed.
+export async function download(link, allowed) {
   let url = await safeUrl(link);
   for (let hop = 0; hop < 4; hop++) {
     let res;
     try {
       res = await fetch(url, {
         redirect: 'manual',
-        headers: { 'User-Agent': 'BitewiseReader/0.1', Accept: 'text/html,text/plain' },
+        headers: { 'User-Agent': 'BitewiseReader/0.2', Accept: 'text/html,application/rss+xml,application/xml,text/plain' },
         signal: AbortSignal.timeout(9000)
       });
     } catch { throw new ApiError(502, 'page_failed', 'That page did not load. Paste the text instead.'); }
@@ -69,11 +72,15 @@ export async function fetchArticle(link) {
     }
     if (!res.ok) throw new ApiError(502, 'page_failed', 'That page refused to load. Paste the text instead.');
     const type = res.headers.get('content-type') || '';
-    if (!/text\/(html|plain)|xhtml/.test(type)) throw new ApiError(400, 'not_a_page', 'That link is a file, not a web page. Paste the text instead.');
-    const raw = await readCapped(res, 3_000_000);
-    const page = type.includes('plain') ? { title: '', text: raw } : extract(raw);
-    if (page.text.length < 400) throw new ApiError(422, 'too_short', 'There was not enough readable text on that page. Paste the text instead.');
-    return { ...page, url: url.href };
+    if (!allowed.test(type)) throw new ApiError(400, 'not_a_page', 'That link is not the kind of page expected here.');
+    return { raw: await readCapped(res, 3_000_000), type, url: url.href };
   }
   throw new ApiError(502, 'page_failed', 'That link redirects too many times.');
+}
+
+export async function fetchArticle(link) {
+  const { raw, type, url } = await download(link, /text\/(html|plain)|xhtml/);
+  const page = type.includes('plain') ? { title: '', text: raw } : extract(raw);
+  if (page.text.length < 400) throw new ApiError(422, 'too_short', 'There was not enough readable text on that page. Paste the text instead.');
+  return { ...page, url };
 }

@@ -10,14 +10,14 @@
 | 30 | The page | `--page`, `--ink` | `#e9ead9`, `#18261f` |
 | 10 | The lamp | `--lamp` | `#e3f06a` |
 
-Lamp yellow marks the main action, finished steps and earned badges. Nothing else. Cover colours (oxblood, cobalt, ochre, plum, moss, clay, ink, pine) appear only on books.
+Lamp yellow marks the main action, finished steps, earned badges and news cards in the feed. Nothing else. Cover colours (oxblood, cobalt, ochre, plum, moss, clay, ink, pine) appear only on books.
 
 ## Type
 
 | Face | Job | Why |
 | --- | --- | --- |
-| Literata | Headings and reading | Drawn for long reading on screens, and its optical sizes let one family serve both a headline and a paragraph |
-| Anek | Buttons, labels, numbers | An Indian type family with matching designs across Indian scripts |
+| Bricolage Grotesque, extra bold | Headings, logo, book covers | Chunky, with sharp notches cut into the letters. They look like small bites |
+| Anek | Reading, buttons, labels | An Indian type family with matching designs across Indian scripts, so Hindi and English pages feel like one book |
 
 | Step | Size / line height |
 | --- | --- |
@@ -39,6 +39,7 @@ An 8 point grid: 8, 16, 24, 32, 40, 48, 64, 96. Half steps of 4 are allowed insi
 
 - **Isometric** for objects: books, route steps, the hero stack. All drawn by `iso.js` with one projection. Books are built from stacked slices, so a bite shows real page edges.
 - **Glass** only for things that float: navigation, the reader dock, the hero panels.
+- **Cards** in the feed are thrown, not scrolled. They tilt with your thumb and say More or Less before you let go. Buttons and arrow keys do the same job.
 - **Paper** for anything you read or answer. The reader is a stack of sheets, quizzes are ruled index cards.
 - **Real-object cues** only where they explain a control: a ribbon you pull to pin, a mic button that presses in.
 - **Light** comes from the lamp. On a computer it follows the pointer in the hero.

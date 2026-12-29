@@ -45,5 +45,7 @@ await check('Quiz', async () => {
   if (!piece) throw new Error('skipped, there were no bites to ask about');
   return `${(await ask('quiz', prompts.quiz(piece.bites.map((b) => ({ ...b, piece: piece.title }))), 4000)).length} questions`;
 });
+const { news } = await import('../api/_lib/feeds.js');
+await check('News', async () => { const got = await news(['world', 'space'], []); if (!got.items.length) throw new Error('no stories came back'); return `${got.items.length} stories, ${got.items.filter((i) => i.ai).length} shortened by AI, failed: ${got.failed.join(', ') || 'none'}\n       sample: ${got.items[0].title}. ${got.items[0].body}\n      `; });
 console.log(failed ? `\n${failed} failed. Fix these before you deploy.` : '\nAll good.');
 process.exit(failed ? 1 : 0);

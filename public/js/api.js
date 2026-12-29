@@ -8,6 +8,7 @@ async function send(path, init) {
 const post = (path, body) => send(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 export const generate = (kind, input) => post('generate', { kind, ...input });
+export const getNews = (sources, feeds) => post('news', { sources, feeds });
 export const transcribe = (blob) => send('transcribe', { method: 'POST', headers: { 'Content-Type': blob.type || 'audio/webm' }, body: blob });
 export const health = () => send('health').then((h) => h.live, () => false);
 

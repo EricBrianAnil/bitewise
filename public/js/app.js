@@ -1,5 +1,6 @@
 import { state, save, reset, pieceById, onShelf, routes, eaten, finished, markRead, readSince, streak, week, togglePin, isPinned, addMissed, clearMissed, dueMissed, recommend, tasteForAi, stepDone, routeDone, badges } from './store.js';
 import { generate, transcribe, translate, speak, health, LANGUAGES } from './api.js';
+import { mountFeed, topicChips, NEWS } from './feed.js';
 import { book, scene, slab, seal, esc } from './iso.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -9,6 +10,7 @@ let filter = 'all', makeMode = 'link', leave = () => {};
 const KIND = { book: 'Book', text: 'Text', research: 'Research' };
 const dots = '<span class="wait" aria-hidden="true"><i></i><i></i><i></i></span>';
 const paths = {
+  feed: '<path d="M7 4h10v13H7zM4 7v10M20 7v10M9 21h6"/>', heart: '<path d="M12 20C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1.500 4.500 4.500 0 0 1 9 1.500c0 3.500-2 6.500-9 11.500z"/>',
   read: '<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>', route: '<path d="M6 19a2 2 0 1 0 0-.1M18 5a2 2 0 1 0 0 .1M8 19h7a4 4 0 0 0 0-8H9a3 3 0 0 1 0-6h7"/>',
   quiz: '<path d="M5 7l11-3 3 13-11 3zM10 10l5-1M11 14l3-1"/>', pin: '<path d="M7 4h10v16l-5-4-5 4z"/>', you: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 5-5 8-5s7 1 8 5"/>',
   play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="4"/>', mic: '<path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4"/>', stop: '<path d="M7 7h10v10H7z" fill="currentColor"/>',
@@ -45,7 +47,7 @@ function transition(update) {
   move.finished.catch(() => {});
 }
 function navBar(active) {
-  const items = [['', 'read', 'Read'], ['routes', 'route', 'Routes'], ['quiz', 'quiz', 'Quiz'], ['pins', 'pin', 'Pins'], ['you', 'you', 'You']];
+  const items = [['', 'read', 'Read'], ['feed', 'feed', 'Feed'], ['routes', 'route', 'Routes'], ['quiz', 'quiz', 'Quiz'], ['pins', 'pin', 'Pins'], ['you', 'you', 'You']];
   $('#top').innerHTML = `<a class="logo" href="#/"><svg viewBox="12 8 42 48" aria-hidden="true"><path d="M16 12h24a10 10 0 0 0 10 10v30H16z" fill="#e3f06a"/><path d="M23 28h16M23 36h20M23 44h12" stroke="#0f231c" stroke-width="4"/></svg>Bitewise</a>
     <nav class="nav glass" aria-label="Main">${items.map(([path, ic, label]) => `<a href="#/${path}" ${active === path ? 'aria-current="page"' : ''}>${icon(ic)}${label}</a>`).join('')}</nav>`;
 }
@@ -56,7 +58,7 @@ function render() {
   document.body.classList.toggle('reading', name === 'read');
   navBar(name === 'route' ? 'routes' : name);
   scrollTo(0, 0);
-  ({ '': home, read: () => reader(id, extra), routes: routesPage, route: () => routePage(id), quiz: () => quizPage(id), pins: pinsPage, you: youPage }[name] || home)();
+  ({ '': home, feed: feedPage, read: () => reader(id, extra), routes: routesPage, route: () => routePage(id), quiz: () => quizPage(id), pins: pinsPage, you: youPage }[name] || home)();
 }
 addEventListener('hashchange', () => { transition(render); main.focus({ preventScroll: true }); });
 
@@ -74,7 +76,7 @@ function home() {
       ${scene({ title: now.title, motif: now.motif || 'wave', cover: now.cover })}
       <div class="words"><h1>Feed your scroll something good</h1>
         <p class="lede">Books, texts and research, cut into one-minute bites. Read them, hear them in 11 languages, then prove you remember.</p>
-        <div class="row"><button class="btn go" data-act="open" data-id="${esc(now.id)}">${eaten(now.id) ? 'Keep reading' : state.log.length ? 'Start the next one' : 'Take the first bite'}</button><button class="btn quiet" data-act="jump" data-to="make">Bring your own</button></div></div>
+        <div class="row"><button class="btn go" data-act="open" data-id="${esc(now.id)}">${eaten(now.id) ? 'Keep reading' : state.log.length ? 'Start the next one' : 'Take the first bite'}</button><a class="btn quiet" href="#/feed">Open my feed</a></div></div>
       <div class="layers"><a class="layer back glass" href="#/quiz" style="text-decoration:none">${due ? `${plural(due, 'missed question')} due today` : today ? `${plural(today, 'bite')} today, ready to quiz` : 'Your daily quiz starts after one bite'}</a>
         <button class="layer front glass" data-act="open" data-id="${esc(now.id)}"><span class="muted">${esc(now.title)}, ${esc(now.by)}</span><h2>${esc(now.bites[Math.max(0, next)].title)}</h2><span class="muted">${esc(now.bites[Math.max(0, next)].body.split('. ')[0])}.</span>${meter(eaten(now.id), now.bites.length)}</button></div>
     </section>
@@ -111,7 +113,7 @@ function adopt(made, more = {}) {
   const covers = ['clay', 'pine', 'plum', 'ochre', 'cobalt', 'moss', 'oxblood'], motifs = ['wave', 'sun', 'peaks', 'links', 'leaf', 'curve'];
   const n = state.made.length;
   const piece = { ...made, id: 'm' + Date.now().toString(36) + serial++, cover: covers[n % covers.length], motif: motifs[n % motifs.length], ...more };
-  state.made.unshift(piece); state.made = state.made.slice(0, 40); save();
+  state.made.unshift(piece); state.made = state.made.slice(0, 80); save();
   return piece;
 }
 async function make(input, button, noteEl, more) {
@@ -382,6 +384,13 @@ function routePage(id) {
   main.innerHTML = `<div class="page"><h1>${esc(r.title)}</h1><p class="intro">${esc(r.summary)}</p>${now < 0 ? `<div class="row" style="margin-bottom:40px">${seal(r.title.slice(0, 2), true)}<h2 style="font:var(--t-h3)">Badge earned</h2></div>` : ''}<div id="stepnote"></div><div class="steps">${r.steps.map((s, i) => { const done = stepDone(r, i); return `<button class="step" data-act="step" data-r="${esc(id)}" data-i="${i}">${slab(done ? 'done' : i === now ? 'now' : 'later', i + 1)}<span><h3>${esc(s.title)}</h3><span class="muted" data-why>${esc(s.why)}</span>${i === now || done ? `<ul class="small">${s.concepts.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</span></button>`; }).join('')}</div></div>`;
 }
 
+/* Feed */
+let feed;
+function feedPage() {
+  feed = mountFeed(main, { icon, toast, adopt, go, isLive: () => live });
+  leave = feed.leave;
+}
+
 /* Pins and profile */
 function pinsPage() {
   const list = state.pins.map((p) => ({ ...p, on: pieceById(p.piece) })).filter((p) => p.on?.bites[p.bite]);
@@ -392,9 +401,14 @@ function youPage() {
   main.innerHTML = `<div class="page room"><h1>You</h1><dl class="stats"><div><dt>Crumbs</dt><dd>${state.crumbs}</dd></div><div><dt>Day streak</dt><dd>${streak()}</dd></div><div><dt>Pieces finished</dt><dd>${[...onShelf()].filter(finished).length}</dd></div></dl>
     <h2 style="font:var(--t-h3)">Bites this week</h2><ul class="weekbars">${days.map((d) => `<li><span>${d.count || ''}</span><i style="height:${d.count ? Math.max(8, (d.count / most) * 80) : 2}px"></i><span>${new Date(d.day + 'T12:00').toLocaleDateString('en-IN', { weekday: 'short' })}</span></li>`).join('')}</ul>
     <h2 style="font:var(--t-h3)">Badges</h2><ul class="badges">${list.map((b) => `<li>${seal(b.mark, b.earned)}<b>${esc(b.name)}</b><span class="small muted">${b.earned ? 'Earned' : esc(b.how)}</span></li>`).join('')}</ul>
+    <h2 style="font:var(--t-h3)">What your feed shows</h2><p class="muted" style="margin:8px 0 16px">Your swipes adjust this too.</p>${topicChips()}
+    <h2 style="font:var(--t-h3);margin-top:48px">Morning stories</h2><div class="settings" style="margin-bottom:64px">${NEWS.map(([k, l]) => `<label class="tick"><input type="checkbox" data-news="${k}" ${state.newsSources.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}
+      <form data-form="addfeed" class="settings" style="margin:0"><label>Add a Substack or another RSS feed<input class="field" name="url" type="url" placeholder="https://name.substack.com" required></label><button class="btn quiet" ${state.feeds.length >= 3 ? 'disabled' : ''}>${state.feeds.length >= 3 ? 'Three is the limit for now' : 'Add this feed'}</button></form>
+      ${state.feeds.length ? `<ul class="feeds">${state.feeds.map((f, i) => `<li><span>${esc(f.replace('https://', ''))}</span><button class="more" data-act="dropfeed" data-i="${i}">Remove</button></li>`).join('')}</ul>` : ''}</div>
     <h2 style="font:var(--t-h3)">Reading voice</h2><div class="settings"><label>Language<select class="field" data-set="lang">${LANGUAGES.map(([c, n]) => `<option value="${c}" ${state.lang === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Voice<select class="field" data-set="speaker">${[['shubh', 'Shubh'], ['ishita', 'Ishita'], ['ritu', 'Ritu'], ['aditya', 'Aditya']].map(([c, n]) => `<option value="${c}" ${state.speaker === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Speed<select class="field" data-set="pace">${[[0.85, 'Slower'], [1, 'Normal'], [1.2, 'Faster']].map(([c, n]) => `<option value="${c}" ${state.pace === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <p class="muted">Your reading, pins and badges are saved in this browser only.</p><button class="btn quiet" data-act="reset">Erase my progress</button></div></div>`;
   main.querySelectorAll('[data-set]').forEach((el) => { el.onchange = () => { state[el.dataset.set] = el.dataset.set === 'pace' ? +el.value : el.value; save(); toast('Saved'); }; });
+  main.querySelectorAll('[data-news]').forEach((el) => { el.onchange = () => { state.newsSources = NEWS.map(([k]) => k).filter((k) => (k === el.dataset.news ? el.checked : state.newsSources.includes(k))); save(); toast('Saved'); }; });
 }
 
 /* One listener for every button */
@@ -420,6 +434,9 @@ const acts = {
     } catch (err) { why.textContent = r.steps[i].why; if ($('#stepnote')) { $('#stepnote').innerHTML = `<p class="note bad" role="alert" style="margin-bottom:24px">${esc(err.message)}</p>`; $('#stepnote').scrollIntoView({ block: 'center', behavior: 'smooth' }); } } finally { b.disabled = false; }
   },
   unpin: (b) => { togglePin(b.dataset.id, +b.dataset.i); transition(pinsPage); toast('Unpinned'); },
+  topic: (b) => { const t = b.dataset.k, on = !state.topics.includes(t); state.topics = on ? [...state.topics, t] : state.topics.filter((x) => x !== t); b.setAttribute('aria-pressed', on); save(); },
+  startfeed: () => feed.start(),
+  dropfeed: (b) => { state.feeds.splice(+b.dataset.i, 1); save(); youPage(); toast('Removed'); },
   closesheet: () => sheet.close(),
   reset: () => { sheet.onclose = null; sheet.innerHTML = '<div class="stack"><h2>Erase everything?</h2><p>Your progress, pins, badges and the pieces you made will be gone from this browser. This cannot be undone.</p><div class="row"><button class="btn quiet" data-act="closesheet">Keep it</button><button class="btn go" data-act="erase">Erase my progress</button></div></div>'; sheet.showModal(); },
   erase: () => { reset(); sheet.close(); youPage(); toast('Erased'); }
@@ -437,6 +454,13 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const values = Object.fromEntries(new FormData(e.target)), button = $('.btn.go', e.target), here = location.hash;
   if (form === 'make') { const p = await make({ kind: makeMode, ...values }, button, $('#makenote')); if (p) land(p, here); }
+  if (form === 'addfeed') {
+    let url = values.url.trim().replace(/\/+$/, '');
+    if (!url.startsWith('https://')) { toast('Use a link that starts with https://'); return; }
+    if (/^https:\/\/[^/]+\.substack\.com$/.test(url)) url += '/feed';
+    if (!state.feeds.includes(url)) state.feeds.push(url);
+    state.feeds = state.feeds.slice(0, 3); save(); youPage(); toast('Added. Open your feed to load it.');
+  }
   if (form === 'route') {
     const free = busy(button, 'Planning');
     try { const { route } = await generate('route', values); route.id = 'r' + Date.now().toString(36); state.routes.unshift(route); save(); if (location.hash === here) go('#/route/' + route.id); else toast(`Your ${route.title} route is ready.`); } catch (err) { if ($('#routenote')) $('#routenote').innerHTML = `<p class="note bad" role="alert">${esc(err.message)}</p>`; } finally { free(); }

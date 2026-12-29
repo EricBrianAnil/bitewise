@@ -12,6 +12,8 @@ Most of us scroll for an hour a day and keep nothing from it. The articles we sa
 
 ## What you can do
 
+- **Swipe a feed.** One idea at a time. Right for more like this, left for less. It learns from your swipes and the topics you pick, and writes new bites when it runs low.
+- **Morning stories.** Short briefs from Global Voices and NASA, plus up to three Substacks or RSS feeds you add. Each links to the original.
 - **Read in bites.** Full-screen pages you swipe through. Each page you finish takes a bite out of the book on your shelf.
 - **Listen.** The whole piece plays like an audiobook and turns its own pages, in English and 10 Indian languages.
 - **Bring your own.** Give it a public article link, pasted text or a topic. You get five bites and a quiz.
@@ -25,7 +27,7 @@ Most of us scroll for an hour a day and keep nothing from it. The articles we sa
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Chat completions | `sarvam-105b`, `gemma4` as backup | Bites, quizzes, routes, marking, recommendations |
+| Chat completions | `sarvam-105b`, `gemma4` as backup | Bites, quizzes, routes, news briefs, marking, recommendations |
 | Text to speech | `bulbul:v3` | Narration in 11 languages |
 | Translation | `mayura:v1`, `sarvam-translate:v1` for long text | Reading in another language |
 | Speech to text | `saaras:v4` | Say it back |
@@ -61,6 +63,8 @@ Without a key the built-in shelf, saved quizzes, pins and progress still work, a
 
 - Progress lives in your browser. There are no accounts yet, so it does not follow you to another device.
 - AI writing can be wrong. Pieces made from a link or pasted text are told to use only that source. Pieces made from a topic have no source and say so.
+- Morning stories load when you open the feed. Nothing is sent to you. The two built-in sources are not a full news service.
+- The feed writes at most five new pieces a day per browser, to protect credits.
 - Article links work for public web pages. Paywalled pages and PDFs do not.
 - The rate limit is per server instance. It slows abuse but is not a spending cap.
 
@@ -69,7 +73,8 @@ Without a key the built-in shelf, saved quizzes, pins and progress still work, a
 - [Architecture](docs/ARCHITECTURE.md)
 - [Design system](docs/DESIGN_SYSTEM.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Changelog](CHANGELOG.md)
 
 ## Content and licences
 
-Code is MIT. The shelf holds original summaries, each linked to its source. Literata and Anek are used under the SIL Open Font License.
+Code is MIT. The shelf holds original summaries, each linked to its source. Bricolage Grotesque and Anek are used under the SIL Open Font License.

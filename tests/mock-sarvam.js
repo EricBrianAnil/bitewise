@@ -6,6 +6,7 @@ const replies = {
   route: { title: 'Rust', summary: 'Write safe systems code.', steps: ['Setup', 'Ownership', 'Borrowing', 'Enums', 'Traits', 'Errors', 'Async'].map((title) => ({ title, why: 'It unlocks the next step.', concepts: ['one', 'two', 'three'] })) },
   quiz: { quiz: [1, 2, 3].map(q) },
   grade: { score: 2, got: 'You explained the main idea.', missed: 'You left out why it matters.', nudge: 'What would change your mind?' },
+  news: { briefs: [1, 2, 3].map((n) => ({ n, title: `Mock brief ${n}`, body: 'A short neutral brief that says what the story reports and who reports it, with enough words to pass.' })) },
   finds: { finds: [{ title: 'Walden', by: 'Henry David Thoreau', kind: 'book', why: 'It shares the interest in a deliberate life.', tags: ['nature'] }] }
 };
 export function startMock({ port = 0, refuseSchema = false, stubs = 0 } = {}) {
@@ -18,7 +19,7 @@ export function startMock({ port = 0, refuseSchema = false, stubs = 0 } = {}) {
     if (req.url === '/v2/chat/completions') {
       if (refuseSchema && body.response_format) return send(400, { error: { code: 'invalid_request_error', message: 'response_format' } });
       const text = body.messages.map((m) => m.content).join(' ');
-      const name = ['learning route for', 'fresh questions', 'Score 0', 'A reader liked'].reduce((n, t, i) => (text.includes(t) ? ['route', 'quiz', 'grade', 'finds'][i] : n), 'piece');
+      const name = ['learning route for', 'fresh questions', 'Score 0', 'A reader liked', 'Write one brief'].reduce((n, t, i) => (text.includes(t) ? ['route', 'quiz', 'grade', 'finds', 'news'][i] : n), 'piece');
       if (stubs-- > 0) return send(200, { choices: [{ finish_reason: 'stop', message: { content: '{"title":"Bite 1","by":"Bitewise","kind":"text","tags":[],"bites":[{"title":"Bite 1","body":"text","deeper":"text"}],"quiz":[]}' } }] });
       return send(200, { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: '```json\n' + JSON.stringify(replies[name]) + '\n```' } }] });
     }

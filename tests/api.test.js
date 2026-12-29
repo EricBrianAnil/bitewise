@@ -4,6 +4,7 @@ import { startMock } from './mock-sarvam.js';
 import { start } from '../scripts/dev.js';
 import { isPrivate, extract } from '../api/_lib/article.js';
 import { parseJson } from '../api/_lib/sarvam.js';
+import { parseFeed, brief } from '../api/_lib/feeds.js';
 import { cleanQuiz } from '../api/_lib/prompts.js';
 import { SHELF, GO_FIRST, GO_ROUTE } from '../public/js/shelf.js';
 
@@ -60,3 +61,18 @@ test('every built-in piece is complete and has a source', () => {
   for (const p of [...SHELF, GO_FIRST]) { assert.match(p.source.url, /^https:/); assert.ok(p.bites.length >= 4); assert.equal(cleanQuiz(p.quiz).length, p.quiz.length); assert.doesNotMatch(JSON.stringify(p), /[\u2013\u2014]/); }
   assert.equal(GO_ROUTE.steps[0].piece, GO_FIRST.id);
 });
+
+const RSS = `<rss><channel><title>My &amp; Feed</title><link>https://a.example</link>
+<item><title>First &#8217;story&#8217;</title><link>https://a.example/1</link><pubDate>Tue, 29 Dec 2026 05:05:00 +0000</pubDate><description><![CDATA[<p>Short summary [&#8230;]</p>]]></description><content:encoded><![CDATA[<figure>photo</figure><p>The full <b>story</b> text.</p>]]></content:encoded></item>
+<item><title>Bad link</title><link>javascript:alert(1)</link><description>x</description></item></channel></rss>`;
+test('reads a feed, prefers the full text and drops unsafe links', () => {
+  const items = parseFeed(RSS, {});
+  assert.equal(items.length, 1); assert.equal(items[0].source, 'My & Feed'); assert.equal(items[0].text, 'The full story text.'); assert.equal(items[0].summary, 'Short summary...'); assert.ok(items[0].date > 0);
+});
+test('news briefs keep the original link, and fall back to the publisher summary', async () => {
+  const items = parseFeed(RSS, { name: 'A', tags: ['world'] });
+  const [made] = await brief(items); assert.equal(made.title, 'Mock brief 1'); assert.equal(made.link, 'https://a.example/1'); assert.equal(made.ai, true);
+  const key = process.env.SARVAM_API_KEY; delete process.env.SARVAM_API_KEY; const [plain] = await brief(items); process.env.SARVAM_API_KEY = key;
+  assert.equal(plain.body, 'Short summary...'); assert.equal(plain.ai, false);
+});
+test('a private feed address is refused', async () => { const [status, data] = await post('news', { sources: [], feeds: ['https://127.0.0.1/feed'] }); assert.equal(status, 200); assert.equal(data.items.length, 0); assert.equal(data.failed.length, 1); });

@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 if (existsSync(join(root, '.env.local'))) process.loadEnvFile(join(root, '.env.local'));
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
-const routes = ['generate', 'speak', 'translate', 'transcribe', 'health'];
+const routes = ['generate', 'speak', 'translate', 'transcribe', 'news', 'health'];
 
 export function start(port = Number(process.env.PORT) || 3000) {
   const server = createServer(async (req, res) => {
