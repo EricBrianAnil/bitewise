@@ -1,0 +1,17 @@
+{
+  "name": "bitewise",
+  "version": "0.1.0",
+  "description": "A scroll that leaves you knowing something. Books, texts and research in one-minute bites, read aloud in 11 languages with Sarvam AI.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:mock": "node scripts/dev-mock.js",
+    "check": "node scripts/check-sarvam.js",
+    "test": "node --test tests/*.test.js"
+  }
+}
